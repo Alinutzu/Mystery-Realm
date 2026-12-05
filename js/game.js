@@ -3,10 +3,11 @@
 // FIXED VERSION - COMPLETE & WORKING
 // ====================================
 
-const GAME_VERSION = '2.4.3';
+const GAME_VERSION = '2.4.4';
 
 class Game {
     constructor() {
+        this._resetting = false;
         // ========== STATE (se salvează) ==========
         this.state = {
             energy: 0,
@@ -3526,6 +3527,7 @@ showBossVictory(boss) {
     }
     
     saveGame() {
+        if (this._resetting) return;
         try {
             const saveData = {
                 state: this.state,
@@ -3995,6 +3997,9 @@ if (saveData.state.lastWeeklyRefresh === undefined) saveData.state.lastWeeklyRef
     }
 
     async performReset() {
+        this._resetting = true;
+        try { if (this.autoSaveInterval) { clearInterval(this.autoSaveInterval); this.autoSaveInterval = null; } } catch (e) {}
+        try { if (this.gameLoop) { clearInterval(this.gameLoop); this.gameLoop = null; } } catch (e) {}
         try { localStorage.clear(); } catch (e) { console.warn('localStorage clear failed', e); }
         try {
             if (window.caches && typeof caches !== 'undefined') {
@@ -5870,7 +5875,7 @@ confirmReset() {
                 <button class="cancel-btn" onclick="this.parentElement.parentElement.parentElement.remove()">
                     Cancel
                 </button>
-                <button class="confirm-btn danger-btn" onclick="this.closest('.confirm-modal').remove(); (async function(){ try { localStorage.clear(); } catch(e){} try { if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } } catch(e){} try { if (window.sessionStorage) sessionStorage.clear(); } catch(e){} location.reload(); })();">
+                <button class="confirm-btn danger-btn" onclick="this.closest('.confirm-modal').remove(); game.performReset();">
                     Reset Game
                 </button>
             </div>
@@ -6685,6 +6690,7 @@ window.addEventListener('DOMContentLoaded', () => {
 });
 
 document.addEventListener('visibilitychange', () => {
+    if (game._resetting) return;
     if (document.hidden) {
         game.saveGame();
     } else {
@@ -6693,6 +6699,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 window.addEventListener('beforeunload', () => {
+    if (game._resetting) return;
     game.saveGame();
 });
 

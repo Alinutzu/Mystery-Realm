@@ -214,7 +214,7 @@
 
         <!-- Footer -->
         <footer id="game-footer">
-            <span id="app-version" class="version-badge">v2.4.3</span>
+            <span id="app-version" class="version-badge">v2.4.4</span>
             <button onclick="game.saveGame()" class="footer-btn">💾 Salvează</button>
             <button onclick="game.showSettings()" class="footer-btn">⚙️ Setări</button>
             <button onclick="game.replayTutorial()" class="footer-btn">🎓 Tutorial</button>
@@ -296,7 +296,7 @@
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/sw.js?v=2.4.3')
+                navigator.serviceWorker.register('/sw.js?v=2.4.4')
                     .then(reg => {
                         console.log('SW registered:', reg.scope);
                         // Check for updates immediately and periodically
