@@ -1,7 +1,9 @@
 // ====================================
-// MYSTIC REALMS: PUZZLE KEEPER v2.2
+// MYSTIC REALMS: PUZZLE KEEPER v2.4
 // FIXED VERSION - COMPLETE & WORKING
 // ====================================
+
+const GAME_VERSION = '2.4.0';
 
 class Game {
     constructor() {
@@ -1777,7 +1779,7 @@ replayTutorial() {
 }
     
     init() {
-    console.log('🎮 Initializing Mystic Realms v2.2...');
+    console.log(`🎮 Initializing Mystic Realms v${GAME_VERSION}...`);
     
     this.loadGame();
     this.initAchievements();
@@ -1833,6 +1835,9 @@ replayTutorial() {
         this.updateRealmSelector();
 
         this.updateAchievementBadge();
+
+        const versionBadge = document.getElementById('app-version');
+        if (versionBadge) versionBadge.textContent = `v${GAME_VERSION}`;
     }
     
     switchTab(tabName) {
@@ -3525,7 +3530,7 @@ showBossVictory(boss) {
             const saveData = {
                 state: this.state,
                 timestamp: Date.now(),
-                version: '2.2'
+                version: GAME_VERSION
             };
             
             localStorage.setItem('mysticRealms_save', JSON.stringify(saveData));
@@ -3985,12 +3990,20 @@ if (saveData.state.lastWeeklyRefresh === undefined) saveData.state.lastWeeklyRef
     
     resetGame() {
         if (confirm('Sigur vrei să resetezi complet jocul? TOT progresul va fi pierdut!')) {
-            localStorage.removeItem('mysticRealms_save');
-            localStorage.removeItem('tutorialCompleted');
-            localStorage.removeItem('tutorialCompletions');
-            localStorage.removeItem('soundSettings');
-            location.reload();
+            this.performReset();
         }
+    }
+
+    async performReset() {
+        try { localStorage.clear(); } catch (e) { console.warn('localStorage clear failed', e); }
+        try {
+            if (window.caches && typeof caches !== 'undefined') {
+                const keys = await caches.keys();
+                await Promise.all(keys.map(k => caches.delete(k)));
+            }
+        } catch (e) { console.warn('cache clear failed', e); }
+        try { if (window.sessionStorage) sessionStorage.clear(); } catch (e) {}
+        location.reload();
     }
     
     updateUI() {
@@ -4469,7 +4482,7 @@ showSettingsModal() {
                         <div class="info-grid">
                             <div class="info-item">
                                 <span>Version:</span>
-                                <strong>2.3</strong>
+                                <strong>${GAME_VERSION}</strong>
                             </div>
                             <div class="info-item">
                                 <span>Playtime:</span>
@@ -5711,7 +5724,7 @@ exportSave() {
         const saveData = {
             state: this.state,
             timestamp: Date.now(),
-            version: '2.3'
+            version: GAME_VERSION
         };
         
         const jsonString = JSON.stringify(saveData);
@@ -5796,7 +5809,7 @@ confirmReset() {
                 <button class="cancel-btn" onclick="this.parentElement.parentElement.parentElement.remove()">
                     Cancel
                 </button>
-                <button class="confirm-btn danger-btn" onclick="this.closest('.confirm-modal').remove(); localStorage.removeItem('mysticRealms_save'); localStorage.removeItem('tutorialCompleted'); localStorage.removeItem('tutorialCompletions'); localStorage.removeItem('soundSettings'); location.reload();">
+                <button class="confirm-btn danger-btn" onclick="this.closest('.confirm-modal').remove(); game.performReset();">
                     Reset Game
                 </button>
             </div>
@@ -6622,5 +6635,5 @@ window.addEventListener('beforeunload', () => {
     game.saveGame();
 });
 
-console.log('%c🎮 Mystic Realms v2.2', 'font-size: 20px; color: #6366f1; font-weight: bold;');
+console.log(`%c🎮 Mystic Realms v${GAME_VERSION}`, 'font-size: 20px; color: #6366f1; font-weight: bold;');
 console.log('%c✅ All fixes applied!', 'color: #10b981;');

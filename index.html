@@ -214,6 +214,7 @@
 
         <!-- Footer -->
         <footer id="game-footer">
+            <span id="app-version" class="version-badge">v2.4.0</span>
             <button onclick="game.saveGame()" class="footer-btn">💾 Salvează</button>
             <button onclick="game.showSettings()" class="footer-btn">⚙️ Setări</button>
             <button onclick="game.replayTutorial()" class="footer-btn">🎓 Tutorial</button>
@@ -297,8 +298,27 @@
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('/sw.js')
-                    .then(reg => console.log('SW registered:', reg.scope))
+                    .then(reg => {
+                        console.log('SW registered:', reg.scope);
+                        reg.addEventListener('updatefound', () => {
+                            const newWorker = reg.installing;
+                            if (!newWorker) return;
+                            newWorker.addEventListener('statechange', () => {
+                                if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                                    // New version available; activate it
+                                    newWorker.postMessage({ type: 'SKIP_WAITING' });
+                                }
+                            });
+                        });
+                    })
                     .catch(err => console.log('SW registration failed:', err));
+
+                let refreshing = false;
+                navigator.serviceWorker.addEventListener('controllerchange', () => {
+                    if (refreshing) return;
+                    refreshing = true;
+                    window.location.reload();
+                });
             });
         }
     </script>
