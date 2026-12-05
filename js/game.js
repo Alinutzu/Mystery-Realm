@@ -840,16 +840,20 @@ switchRealm(realmId) {
     this.saveGame();
 }
 
-renderCurrentRealm() {
+    renderCurrentRealm() {
     // Update header theme
     const header = document.getElementById('game-header');
-    const realm = this.realmDefinitions[this.state.currentRealm];
+    const realm = this.realmDefinitions && this.realmDefinitions[this.state.currentRealm];
+    if (!realm) return;
     
-    if (realm.theme === 'red') {
-        header.style.background = 'linear-gradient(135deg, #7f1d1d 0%, #991b1b 100%)';
-    } else {
-        header.style.background = ''; // Reset to default
+    if (header) {
+        if (realm.theme === 'red') {
+            header.style.background = 'linear-gradient(135deg, #7f1d1d 0%, #991b1b 100%)';
+        } else {
+            header.style.background = ''; // Reset to default
+        }
     }
+    
     
     // Render appropriate structures
     if (this.state.currentRealm === 'volcano') {
@@ -859,12 +863,14 @@ renderCurrentRealm() {
     }
 }
 
-renderVolcanoStructures() {
+    renderVolcanoStructures() {
     const container = document.querySelector('.structures-grid');
+    if (!container) return;
     container.innerHTML = '';
     
-    for (let [key, structure] of Object.entries(this.state.volcanoStructures)) {
-        const data = this.volcanoStructureData[key];
+    for (let [key, structure] of Object.entries(this.state.volcanoStructures || {})) {
+        const data = this.volcanoStructureData && this.volcanoStructureData[key];
+        if (!data) continue;
         const cost = this.getVolcanoStructureCost(key);
         const production = this.getVolcanoStructureProduction(key);
         const canAfford = this.state.volcanicEnergy >= cost;
@@ -901,20 +907,30 @@ renderVolcanoStructures() {
     }
 }
 
-getVolcanoStructureCost(structureKey) {
-    const structure = this.state.volcanoStructures[structureKey];
-    const data = this.volcanoStructureData[structureKey];
-    return Math.floor(data.baseCost * Math.pow(data.costMultiplier, structure.level));
+    getVolcanoStructureCost(structureKey) {
+    const structure = this.state.volcanoStructures && this.state.volcanoStructures[structureKey];
+    const data = this.volcanoStructureData && this.volcanoStructureData[structureKey];
+    if (!structure || !data) return Infinity;
+    const level = (typeof structure.level === 'number' && !isNaN(structure.level)) ? structure.level : 0;
+    return Math.floor(data.baseCost * Math.pow(data.costMultiplier, level));
 }
 
-getVolcanoStructureProduction(structureKey) {
-    const structure = this.state.volcanoStructures[structureKey];
-    const data = this.volcanoStructureData[structureKey];
-    const base = data.baseProduction * structure.level;
-    return base * this.getMilestoneMultiplier(structure.level);
+    getVolcanoStructureProduction(structureKey) {
+    const structure = this.state.volcanoStructures && this.state.volcanoStructures[structureKey];
+    const data = this.volcanoStructureData && this.volcanoStructureData[structureKey];
+    if (!structure || !data) return 0;
+    const level = (typeof structure.level === 'number' && !isNaN(structure.level)) ? structure.level : 0;
+    const base = data.baseProduction * level;
+    return base * this.getMilestoneMultiplier(level);
 }
 
-buyVolcanoStructure(structureKey) {
+    buyVolcanoStructure(structureKey) {
+    const data = this.volcanoStructureData && this.volcanoStructureData[structureKey];
+    const structure = this.state.volcanoStructures && this.state.volcanoStructures[structureKey];
+    if (!data || !structure) {
+        this.showToast('❌ Structură necunoscută!', 'error');
+        return;
+    }
     const cost = this.getVolcanoStructureCost(structureKey);
     
     if (this.state.volcanicEnergy >= cost) {
@@ -962,16 +978,19 @@ calculateVolcanicEnergyPerSecond() {
     let volcanicTotal = 0;
     
     for (let [key, structure] of Object.entries(this.state.volcanoStructures)) {
-        if (structure.level > 0) {
+        if (structure && structure.level > 0) {
             const data = this.volcanoStructureData[key];
-            volcanicTotal += data.baseProduction * structure.level;
+            if (!data) continue;
+            volcanicTotal += data.baseProduction * structure.level * this.getMilestoneMultiplier(structure.level);
         }
     }
     
     // Energy Boost
-    const energyBoostLevel = this.state.upgrades.energyBoost.level;
-    if (energyBoostLevel > 0) {
-        const multiplier = Math.pow(this.upgradeData.energyBoost.multiplier, energyBoostLevel);
+    const ebv = this.state.upgrades && this.state.upgrades.energyBoost;
+    const energyBoostLevelV = ebv ? (ebv.level || 0) : 0;
+    if (energyBoostLevelV > 0) {
+        const mult = (this.upgradeData && this.upgradeData.energyBoost) ? this.upgradeData.energyBoost.multiplier : 1.25;
+        const multiplier = Math.pow(mult, energyBoostLevelV);
         volcanicTotal *= multiplier;
     }
     
@@ -1820,12 +1839,14 @@ replayTutorial() {
     document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.classList.remove('active');
     });
-    document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+    const tabBtn = document.querySelector(`[data-tab="${tabName}"]`);
+    if (tabBtn) tabBtn.classList.add('active');
     
     document.querySelectorAll('.tab-content').forEach(content => {
         content.classList.remove('active');
     });
-    document.getElementById(`${tabName}-tab`).classList.add('active');
+    const tabContent = document.getElementById(`${tabName}-tab`);
+    if (tabContent) tabContent.classList.add('active');
     
     if (typeof sessionTracker !== 'undefined') {
         sessionTracker.tabOpened(tabName);
@@ -1961,9 +1982,10 @@ replayTutorial() {
     
     // Structuri
     for (let [key, structure] of Object.entries(this.state.structures)) {
-        if (structure.level > 0) {
+        if (structure && structure.level > 0) {
             const data = this.structureData[key];  // ← ADAUGĂ ASTA
-            const production = data.baseProduction * structure.level;  // ← MODIFICAT
+            if (!data) continue;
+            const production = data.baseProduction * structure.level * this.getMilestoneMultiplier(structure.level);  // ← milestone fix
             
             if (structure.resource === 'energy') {
                 energyTotal += production;
@@ -1974,12 +1996,13 @@ replayTutorial() {
     }
     
     // Energy Boost upgrade
-const energyBoostLevel = this.state.upgrades.energyBoost.level;
-if (energyBoostLevel > 0) {
-    const data = this.upgradeData.energyBoost;  // ← ADAUGĂ ASTA
-    const multiplier = Math.pow(data.multiplier, energyBoostLevel);  // ← MODIFICAT
-    energyTotal *= multiplier;
-}
+    const eb = this.state.upgrades && this.state.upgrades.energyBoost;
+    const energyBoostLevel = eb ? (eb.level || 0) : 0;
+    if (energyBoostLevel > 0) {
+        const data = (this.upgradeData && this.upgradeData.energyBoost) ? this.upgradeData.energyBoost : { multiplier: 1.25 };
+        const multiplier = Math.pow(data.multiplier, energyBoostLevel);
+        energyTotal *= multiplier;
+    }
     
     // GUARDIAN BONUSES (MULTIPLICATIVE - fiecare guardian inmulteste productia)
     let guardianMultiplier = 1;
@@ -2148,9 +2171,11 @@ if (energyBoostLevel > 0) {
     }
     
     getStructureCost(structureKey) {
-    const structure = this.state.structures[structureKey];
-    const data = this.structureData[structureKey];  // ← ADAUGĂ ASTA
-    return Math.floor(data.baseCost * Math.pow(data.costMultiplier, structure.level));
+    const structure = this.state.structures && this.state.structures[structureKey];
+    const data = this.structureData && this.structureData[structureKey];
+    if (!structure || !data) return Infinity;
+    const level = (typeof structure.level === 'number' && !isNaN(structure.level)) ? structure.level : 0;
+    return Math.floor(data.baseCost * Math.pow(data.costMultiplier, level));
 }
 
 getStructureProduction(structureKey) {
@@ -2176,6 +2201,12 @@ getMilestoneInfo(level) {
 }
     
     buyStructure(structureKey) {
+    const data = this.structureData && this.structureData[structureKey];
+    const structure = this.state.structures && this.state.structures[structureKey];
+    if (!data || !structure) {
+        this.showToast('❌ Structură necunoscută!', 'error');
+        return;
+    }
     const cost = this.getStructureCost(structureKey);
     
     if (this.state.energy >= cost) {
@@ -2226,10 +2257,12 @@ getMilestoneInfo(level) {
     
     renderUpgrades() {
     const container = document.querySelector('.upgrades-grid');
+    if (!container) return;
     container.innerHTML = '';
     
-    for (let [key, upgrade] of Object.entries(this.state.upgrades)) {
-        const data = this.upgradeData[key];  // ← ADAUGĂ ASTA
+    for (let [key, upgrade] of Object.entries(this.state.upgrades || {})) {
+        const data = this.upgradeData[key];
+        if (!data) continue;
         const cost = this.getUpgradeCost(key);
         const canAfford = data.costResource === 'energy' ?  // ← MODIFICAT
             this.state.energy >= cost : 
@@ -3079,7 +3112,8 @@ renderAchievements() {
     });
     
     for (const [key, achievement] of filtered) {
-        const state = this.state.achievements[key];
+        const state = (this.state.achievements && this.state.achievements[key]) ? this.state.achievements[key] : { unlocked: false, claimed: false };
+        if (!this.state.achievements[key]) this.state.achievements[key] = state;
         if (state.unlocked) unlockedCount++;
         
         const card = document.createElement('div');
@@ -3435,8 +3469,9 @@ showBossVictory(boss) {
     const offlineLevel = this.state.upgrades.offlineBonus ? this.state.upgrades.offlineBonus.level : 0;
     let maxOfflineTime = this.config.maxOfflineTime;
     
+    const offlineBonusMult = this.upgradeData && this.upgradeData.offlineBonus ? this.upgradeData.offlineBonus.multiplier : 1.4;
     if (offlineLevel > 0) {
-        maxOfflineTime *= Math.pow(1.8, offlineLevel);
+        maxOfflineTime *= Math.pow(offlineBonusMult, offlineLevel);
     }
     
     const offlineTime = Math.min(timeDiff, maxOfflineTime);
@@ -3447,9 +3482,10 @@ showBossVictory(boss) {
     let manaPerSecond = this.state.manaPerSecond || 0;
     
     const autoCollectLevel = this.state.upgrades.autoCollect ? this.state.upgrades.autoCollect.level : 0;
+    const autoCollectMult = this.upgradeData && this.upgradeData.autoCollect ? this.upgradeData.autoCollect.multiplier : 1.5;
     if (autoCollectLevel > 0) {
-        energyPerSecond *= Math.pow(2, autoCollectLevel);
-        manaPerSecond *= Math.pow(2, autoCollectLevel);
+        energyPerSecond *= Math.pow(autoCollectMult, autoCollectLevel);
+        manaPerSecond *= Math.pow(autoCollectMult, autoCollectLevel);
     }
     
     // Reducere offline - 60% din producție (base)
@@ -3470,10 +3506,12 @@ showBossVictory(boss) {
     
     showOfflineNotification(time, energy, mana) {
         const notification = document.getElementById('offline-notification');
+        if (!notification) return;
         const timeStr = this.formatTime(time);
-        
-        document.getElementById('offline-time').textContent = timeStr;
-        document.getElementById('offline-energy').textContent = `${this.formatNumber(energy)} ⚡ + ${this.formatNumber(mana)} 💙`;
+        const timeEl = document.getElementById('offline-time');
+        const energyEl = document.getElementById('offline-energy');
+        if (timeEl) timeEl.textContent = timeStr;
+        if (energyEl) energyEl.textContent = `${this.formatNumber(energy)} ⚡ + ${this.formatNumber(mana)} 💙`;
         
         notification.style.display = 'flex';
     }
@@ -3530,6 +3568,23 @@ showBossVictory(boss) {
             
             if (saveData.state.bossHP === undefined) {
                 saveData.state.bossHP = 0;
+            }
+            
+            // MIGRATION - puzzleStats
+            if (!saveData.state.puzzleStats) {
+                saveData.state.puzzleStats = { totalCompleted: 0, highScore: 0, gemsEarned: 0 };
+            }
+            // MIGRATION - achievements
+            if (!saveData.state.achievements) {
+                saveData.state.achievements = {};
+            }
+            // MIGRATION - volcano structures base data
+            if (saveData.state.volcanoStructures) {
+                for (const key of Object.keys(saveData.state.volcanoStructures)) {
+                    if (!saveData.state.volcanoStructures[key].level) {
+                        saveData.state.volcanoStructures[key].level = 0;
+                    }
+                }
             }
 
             // În loadGame(), adaugă după alte migrări:
@@ -3646,14 +3701,267 @@ if (saveData.state.lastWeeklyRefresh === undefined) saveData.state.lastWeeklyRef
                 console.log('🔄 Migration: Fixed gems');
             }
             
-            // Add missing properties
-            if (saveData.state.energyCap === undefined) saveData.state.energyCap = 25000;
-            if (saveData.state.manaCap === undefined) saveData.state.manaCap = 5000;
-            if (saveData.state.mana === undefined) saveData.state.mana = 0;
-            if (saveData.state.lifetimeEnergy === undefined) saveData.state.lifetimeEnergy = 0;
-            if (saveData.state.ascensionLevel === undefined) saveData.state.ascensionLevel = 0;
+            // === ROBUST MIGRATION FOR OLD SAVES ===
+            const s = saveData.state;
+            if (!s || typeof s !== 'object') {
+                throw new Error('Invalid save state');
+            }
+
+            // Top-level scalars
+            if (s.energy === undefined || isNaN(s.energy)) s.energy = 0;
+            if (s.energyCap === undefined || isNaN(s.energyCap)) s.energyCap = 3000;
+            if (s.mana === undefined || isNaN(s.mana)) s.mana = 0;
+            if (s.manaCap === undefined || isNaN(s.manaCap)) s.manaCap = 300;
+            if (s.crystals === undefined || isNaN(s.crystals)) s.crystals = 0;
+            if (s.gems === undefined || isNaN(s.gems)) s.gems = 10;
+            if (s.coins === undefined || isNaN(s.coins)) s.coins = 0;
+            if (s.energyPerSecond === undefined || isNaN(s.energyPerSecond)) s.energyPerSecond = 0;
+            if (s.manaPerSecond === undefined || isNaN(s.manaPerSecond)) s.manaPerSecond = 0;
+            if (s.lastTick === undefined) s.lastTick = Date.now();
+            if (s.lastSave === undefined) s.lastSave = Date.now();
+            if (s.lastDailyReward === undefined) s.lastDailyReward = 0;
+            if (s.totalPlayTime === undefined) s.totalPlayTime = 0;
+            if (s.ascensionLevel === undefined) s.ascensionLevel = 0;
+            if (s.ascensionPoints === undefined) s.ascensionPoints = 0;
+            if (s.lifetimeEnergy === undefined) s.lifetimeEnergy = 0;
+            if (s.currentRealm === undefined) s.currentRealm = 'forest';
+            if (s.volcanicEnergy === undefined) s.volcanicEnergy = 0;
+            if (s.volcanicEnergyCap === undefined) s.volcanicEnergyCap = 5000;
+            if (s.volcanicEnergyPerSecond === undefined) s.volcanicEnergyPerSecond = 0;
+            if (s.volcanoUnlocked === undefined) s.volcanoUnlocked = false;
+            if (s.autoBuyThreshold === undefined) s.autoBuyThreshold = 0.8;
+
+            // structures: ensure all keys + resource field
+            const defaultStructures = {
+                monastery: { level: 0, resource: 'energy' },
+                farm: { level: 0, resource: 'energy' },
+                laboratory: { level: 0, resource: 'energy' },
+                tower: { level: 0, resource: 'energy' },
+                portal: { level: 0, resource: 'energy' },
+                shrine: { level: 0, resource: 'mana' },
+                altar: { level: 0, resource: 'mana' }
+            };
+            if (!s.structures || typeof s.structures !== 'object') s.structures = {};
+            for (const key of Object.keys(defaultStructures)) {
+                if (!s.structures[key] || typeof s.structures[key] !== 'object') {
+                    s.structures[key] = { ...defaultStructures[key] };
+                } else {
+                    if (s.structures[key].level === undefined || isNaN(s.structures[key].level)) s.structures[key].level = 0;
+                    if (!s.structures[key].resource) s.structures[key].resource = defaultStructures[key].resource;
+                }
+            }
+
+            // volcanoStructures
+            const defaultVolcano = {
+                lava_forge: { level: 0 }, magma_extractor: { level: 0 },
+                fire_temple: { level: 0 }, inferno_reactor: { level: 0 },
+                phoenix_nest: { level: 0 }
+            };
+            if (!s.volcanoStructures || typeof s.volcanoStructures !== 'object') s.volcanoStructures = {};
+            for (const key of Object.keys(defaultVolcano)) {
+                if (!s.volcanoStructures[key] || typeof s.volcanoStructures[key] !== 'object') {
+                    s.volcanoStructures[key] = { level: 0 };
+                } else if (s.volcanoStructures[key].level === undefined || isNaN(s.volcanoStructures[key].level)) {
+                    s.volcanoStructures[key].level = 0;
+                }
+            }
+
+            // upgrades: ensure all keys
+            const defaultUpgrades = {
+                energyBoost: { level: 0 }, autoCollect: { level: 0 },
+                offlineBonus: { level: 0 }, gemFinder: { level: 0 },
+                energyCap: { level: 0 }, manaCap: { level: 0 }
+            };
+            if (!s.upgrades || typeof s.upgrades !== 'object') s.upgrades = {};
+            for (const key of Object.keys(defaultUpgrades)) {
+                if (!s.upgrades[key] || typeof s.upgrades[key] !== 'object') {
+                    s.upgrades[key] = { level: 0 };
+                } else if (s.upgrades[key].level === undefined || isNaN(s.upgrades[key].level)) {
+                    s.upgrades[key].level = 0;
+                }
+            }
+
+            // guardians
+            if (!Array.isArray(s.guardians)) s.guardians = [];
+
+            // bosses
+            if (!s.bosses || typeof s.bosses !== 'object') s.bosses = {};
+            if (s.currentBoss === undefined) s.currentBoss = null;
+            if (s.bossHP === undefined || isNaN(s.bossHP)) s.bossHP = 0;
+
+            // achievements
+            if (!s.achievements || typeof s.achievements !== 'object') s.achievements = {};
+
+            // puzzleStats
+            if (!s.puzzleStats || typeof s.puzzleStats !== 'object') {
+                s.puzzleStats = { totalCompleted: 0, highScore: 0, gemsEarned: 0 };
+            } else {
+                if (s.puzzleStats.totalCompleted === undefined) s.puzzleStats.totalCompleted = 0;
+                if (s.puzzleStats.highScore === undefined) s.puzzleStats.highScore = 0;
+                if (s.puzzleStats.gemsEarned === undefined) s.puzzleStats.gemsEarned = 0;
+            }
+
+            // autoFeatures
+            if (!s.autoFeatures || typeof s.autoFeatures !== 'object') {
+                s.autoFeatures = {
+                    autoBuyStructures: { enabled: false, unlocked: false, cost: 500 },
+                    autoClaimQuests: { enabled: false, unlocked: false, cost: 300 },
+                    autoCollectOffline: { enabled: true, unlocked: true, cost: 0 },
+                    autoPuzzle: { enabled: false, unlocked: false, cost: 1000 }
+                };
+            } else {
+                const afDefaults = {
+                    autoBuyStructures: { enabled: false, unlocked: false, cost: 500 },
+                    autoClaimQuests: { enabled: false, unlocked: false, cost: 300 },
+                    autoCollectOffline: { enabled: true, unlocked: true, cost: 0 },
+                    autoPuzzle: { enabled: false, unlocked: false, cost: 1000 }
+                };
+                for (const k of Object.keys(afDefaults)) {
+                    if (!s.autoFeatures[k] || typeof s.autoFeatures[k] !== 'object') {
+                        s.autoFeatures[k] = { ...afDefaults[k] };
+                    } else {
+                        if (s.autoFeatures[k].enabled === undefined) s.autoFeatures[k].enabled = afDefaults[k].enabled;
+                        if (s.autoFeatures[k].unlocked === undefined) s.autoFeatures[k].unlocked = afDefaults[k].unlocked;
+                        if (s.autoFeatures[k].cost === undefined) s.autoFeatures[k].cost = afDefaults[k].cost;
+                    }
+                }
+            }
+
+            // settings
+            if (!s.settings || typeof s.settings !== 'object') {
+                s.settings = {
+                    theme: 'dark', soundEnabled: true, musicEnabled: true,
+                    notificationsEnabled: true, particleQuality: 'high',
+                    autoSaveEnabled: true, showFPS: false
+                };
+            } else {
+                if (s.settings.theme === undefined) s.settings.theme = 'dark';
+                if (s.settings.soundEnabled === undefined) s.settings.soundEnabled = true;
+                if (s.settings.musicEnabled === undefined) s.settings.musicEnabled = true;
+                if (s.settings.notificationsEnabled === undefined) s.settings.notificationsEnabled = true;
+                if (s.settings.particleQuality === undefined) s.settings.particleQuality = 'high';
+                if (s.settings.autoSaveEnabled === undefined) s.settings.autoSaveEnabled = true;
+                if (s.settings.showFPS === undefined) s.settings.showFPS = false;
+            }
+
+            // statistics
+            if (!s.statistics || typeof s.statistics !== 'object') {
+                s.statistics = {
+                    totalEnergyGenerated: 0, totalManaGenerated: 0,
+                    totalVolcanicEnergyGenerated: 0, totalGemsEarned: 0,
+                    totalGemsSpent: 0, totalCrystalsEarned: 0,
+                    totalStructuresBought: 0, totalUpgradesBought: 0,
+                    totalGuardiansUnlocked: 0, totalQuestsCompleted: 0,
+                    totalPuzzlesCompleted: 0, totalBossesDefeated: 0,
+                    totalAchievementsUnlocked: 0, highestEnergyPerSecond: 0,
+                    fastestPuzzleTime: Infinity, longestSession: 0,
+                    totalClicks: 0, favoriteStructure: '',
+                    mostPowerfulGuardian: null, firstPlayDate: Date.now(),
+                    sessionsPlayed: 0, energyHistory: [], sessionHistory: []
+                };
+            } else {
+                const st = s.statistics;
+                if (st.totalEnergyGenerated === undefined) st.totalEnergyGenerated = 0;
+                if (st.totalManaGenerated === undefined) st.totalManaGenerated = 0;
+                if (st.totalVolcanicEnergyGenerated === undefined) st.totalVolcanicEnergyGenerated = 0;
+                if (st.totalGemsEarned === undefined) st.totalGemsEarned = 0;
+                if (st.totalGemsSpent === undefined) st.totalGemsSpent = 0;
+                if (st.totalCrystalsEarned === undefined) st.totalCrystalsEarned = 0;
+                if (st.totalStructuresBought === undefined) st.totalStructuresBought = 0;
+                if (st.totalUpgradesBought === undefined) st.totalUpgradesBought = 0;
+                if (st.totalGuardiansUnlocked === undefined) st.totalGuardiansUnlocked = 0;
+                if (st.totalQuestsCompleted === undefined) st.totalQuestsCompleted = 0;
+                if (st.totalPuzzlesCompleted === undefined) st.totalPuzzlesCompleted = 0;
+                if (st.totalBossesDefeated === undefined) st.totalBossesDefeated = 0;
+                if (st.totalAchievementsUnlocked === undefined) st.totalAchievementsUnlocked = 0;
+                if (st.highestEnergyPerSecond === undefined) st.highestEnergyPerSecond = 0;
+                if (st.fastestPuzzleTime === undefined) st.fastestPuzzleTime = Infinity;
+                if (st.longestSession === undefined) st.longestSession = 0;
+                if (st.totalClicks === undefined || isNaN(st.totalClicks)) st.totalClicks = 0;
+                if (st.favoriteStructure === undefined) st.favoriteStructure = '';
+                if (st.mostPowerfulGuardian === undefined) st.mostPowerfulGuardian = null;
+                if (st.firstPlayDate === undefined) st.firstPlayDate = Date.now();
+                if (st.sessionsPlayed === undefined) st.sessionsPlayed = 0;
+                if (!Array.isArray(st.energyHistory)) st.energyHistory = [];
+                if (!Array.isArray(st.sessionHistory)) st.sessionHistory = [];
+            }
+
+            // shop
+            if (!s.shop || typeof s.shop !== 'object') {
+                s.shop = {
+                    lastDailyDealRefresh: 0, purchaseHistory: [],
+                    vipActive: false, vipExpiry: 0, totalSpent: 0,
+                    adsWatchedToday: 0, lastAdResetDate: 0,
+                    limitedOffers: [], specialBundles: []
+                };
+            } else {
+                const sh = s.shop;
+                if (sh.lastDailyDealRefresh === undefined) sh.lastDailyDealRefresh = 0;
+                if (!Array.isArray(sh.purchaseHistory)) sh.purchaseHistory = [];
+                if (sh.vipActive === undefined) sh.vipActive = false;
+                if (sh.vipExpiry === undefined) sh.vipExpiry = 0;
+                if (sh.totalSpent === undefined) sh.totalSpent = 0;
+                if (sh.adsWatchedToday === undefined) sh.adsWatchedToday = 0;
+                if (sh.lastAdResetDate === undefined) sh.lastAdResetDate = 0;
+                if (!Array.isArray(sh.limitedOffers)) sh.limitedOffers = [];
+                if (!Array.isArray(sh.specialBundles)) sh.specialBundles = [];
+            }
+
+            // quests
+            if (!Array.isArray(s.activeQuests)) s.activeQuests = [];
+            if (s.weeklyQuest === undefined) s.weeklyQuest = null;
+            if (s.lastQuestRefresh === undefined) s.lastQuestRefresh = 0;
+            if (s.lastWeeklyRefresh === undefined) s.lastWeeklyRefresh = 0;
+            if (s.completedQuestsToday === undefined) s.completedQuestsToday = 0;
+            if (s.dailyQuestLimit === undefined) s.dailyQuestLimit = 5;
+            if (s.totalQuestsCompleted === undefined) s.totalQuestsCompleted = 0;
+
+            // dailyRewards
+            if (!s.dailyRewards || typeof s.dailyRewards !== 'object') {
+                s.dailyRewards = { currentStreak: 0, lastClaimDate: null, totalClaimed: 0 };
+            }
+
+            // lastQuestRefresh etc already
+            if (s.lastTick === undefined) s.lastTick = Date.now();
+
+            // sessionsPlayed increment moved after merge
+
+            this.state = { ...this.state, ...s };
+            // normalize bosses entries
+            for (const boss of this.bossDefinitions) {
+                if (!this.state.bosses[boss.id] || typeof this.state.bosses[boss.id] !== 'object') {
+                    this.state.bosses[boss.id] = { unlocked: false, defeated: false, attempts: 0, bestScore: 0 };
+                } else {
+                    const bs = this.state.bosses[boss.id];
+                    if (bs.unlocked === undefined) bs.unlocked = false;
+                    if (bs.defeated === undefined) bs.defeated = false;
+                    if (bs.attempts === undefined) bs.attempts = 0;
+                    if (bs.bestScore === undefined) bs.bestScore = 0;
+                }
+            }
+            // normalize achievements entries (definitions may not be loaded yet; initAchievements handles later)
+            if (!this.state.achievements || typeof this.state.achievements !== 'object') this.state.achievements = {};
+            if (this.achievementDefinitions) {
+                for (const key in this.achievementDefinitions) {
+                    if (!this.state.achievements[key] || typeof this.state.achievements[key] !== 'object') {
+                        this.state.achievements[key] = { unlocked: false, claimed: false };
+                    } else {
+                        if (this.state.achievements[key].unlocked === undefined) this.state.achievements[key].unlocked = false;
+                        if (this.state.achievements[key].claimed === undefined) this.state.achievements[key].claimed = false;
+                    }
+                }
+            }
+            // sync realm unlocked flag
+            if (this.state.volcanoUnlocked) {
+                this.realmDefinitions.volcano.unlocked = true;
+            }
+
+            this.state.lastSave = saveData.timestamp || Date.now();
             
-            this.state = { ...this.state, ...saveData.state };
+            this.calculateEnergyPerSecond();
+            this.calculateResourceCaps();
+            
+            console.log('✅ Game loaded');
             this.state.lastSave = saveData.timestamp;
             
             this.calculateEnergyPerSecond();
@@ -3724,34 +4032,42 @@ if (saveData.state.lastWeeklyRefresh === undefined) saveData.state.lastWeeklyRef
         let volcanicDisplay = document.getElementById('volcanic-display');
         if (!volcanicDisplay) {
             const resourcesDiv = document.querySelector('.resources');
-            const volcanicItem = document.createElement('div');
-            volcanicItem.className = 'resource-item volcanic-resource';
-            volcanicItem.title = 'Volcanic Energy';
-            volcanicItem.innerHTML = `
-                <span class="resource-icon">🌋</span>
-                <span id="volcanic-display">0</span>
-            `;
-            resourcesDiv.appendChild(volcanicItem);
-            volcanicDisplay = document.getElementById('volcanic-display');
+            if (resourcesDiv) {
+                const volcanicItem = document.createElement('div');
+                volcanicItem.className = 'resource-item volcanic-resource';
+                volcanicItem.title = 'Volcanic Energy';
+                volcanicItem.innerHTML = `
+                    <span class="resource-icon">🌋</span>
+                    <span id="volcanic-display">0</span>
+                `;
+                resourcesDiv.appendChild(volcanicItem);
+                volcanicDisplay = document.getElementById('volcanic-display');
+            }
         }
-        volcanicDisplay.textContent = `${this.formatNumber(this.state.volcanicEnergy)}/${this.formatNumber(this.state.volcanicEnergyCap)}`;
+        if (volcanicDisplay) {
+            volcanicDisplay.textContent = `${this.formatNumber(this.state.volcanicEnergy)}/${this.formatNumber(this.state.volcanicEnergyCap)}`;
+        }
     }
     
     if (this.state.crystals > 0) {
         let crystalsDisplay = document.getElementById('crystals-display');
         if (!crystalsDisplay) {
             const resourcesDiv = document.querySelector('.resources');
-            const crystalsItem = document.createElement('div');
-            crystalsItem.className = 'resource-item';
-            crystalsItem.title = 'Cristale';
-            crystalsItem.innerHTML = `
-                <span class="resource-icon">💠</span>
-                <span id="crystals-display">0</span>
-            `;
-            resourcesDiv.appendChild(crystalsItem);
-            crystalsDisplay = document.getElementById('crystals-display');
+            if (resourcesDiv) {
+                const crystalsItem = document.createElement('div');
+                crystalsItem.className = 'resource-item';
+                crystalsItem.title = 'Cristale';
+                crystalsItem.innerHTML = `
+                    <span class="resource-icon">💠</span>
+                    <span id="crystals-display">0</span>
+                `;
+                resourcesDiv.appendChild(crystalsItem);
+                crystalsDisplay = document.getElementById('crystals-display');
+            }
         }
-        crystalsDisplay.textContent = this.formatNumber(this.state.crystals);
+        if (crystalsDisplay) {
+            crystalsDisplay.textContent = this.formatNumber(this.state.crystals);
+        }
     }
     
     // ⭐ MODIFICĂ PRODUCȚIA AFIȘATĂ
@@ -3971,7 +4287,9 @@ autoClaimQuests() {
 
 // Auto-puzzle (expensive feature)
 autoPuzzlePlay() {
-    if (!this.state.autoFeatures.autoPuzzle.enabled) return;
+    if (!this.state.autoFeatures || !this.state.autoFeatures.autoPuzzle || !this.state.autoFeatures.autoPuzzle.enabled) return;
+    if (!this.puzzle || !this.puzzle.state) return;
+    if (this.puzzle.isBossBattle) return;
     if (this.puzzle.state.isProcessing) return;
     
     const cost = 5; // 5 gems per auto-puzzle
@@ -3991,6 +4309,9 @@ autoPuzzlePlay() {
     if (simulatedScore >= this.puzzle.state.target) {
         this.puzzle.state.score = simulatedScore;
         this.puzzle.gameWon();
+        if (this.puzzle.pendingRewards) {
+            this.puzzle.claimRewards();
+        }
     } else {
         // Failed, try again next interval
         this.showToast(`🤖 Auto-Puzzle: ${simulatedScore}/${this.puzzle.state.target}`, 'info');
@@ -5581,16 +5902,19 @@ class PuzzleGame {
     this.showBossInfo(boss);
 }
 
-showBossInfo(boss) {
-    const bossInfo = document.querySelector('.boss-battle-info');
+    showBossInfo(boss) {
+    let bossInfo = document.querySelector('.boss-battle-info');
     if (!bossInfo) {
         const puzzleHeader = document.querySelector('.puzzle-header');
+        if (!puzzleHeader) return;
         const info = document.createElement('div');
         info.className = 'boss-battle-info';
         puzzleHeader.appendChild(info);
+        bossInfo = document.querySelector('.boss-battle-info');
     }
+    if (!bossInfo) return;
     
-    document.querySelector('.boss-battle-info').innerHTML = `
+    bossInfo.innerHTML = `
         <div class="boss-battle-banner">
             <span class="boss-banner-icon">${boss.icon}</span>
             <span class="boss-banner-name">${boss.name}</span>
@@ -5957,6 +6281,15 @@ exitBossBattle() {
     }
     
     gameWon() {
+        // Boss battle handling: don't treat as normal puzzle
+        if (this.isBossBattle) {
+            const score = this.state.score;
+            this.game.onBossPuzzleComplete(score);
+            if (!this.game.state.currentBoss) {
+                this.exitBossBattle();
+            }
+            return;
+        }
         const baseGemReward = this.config.gemReward || 5;
         const bonusGems = Math.floor(this.state.score / 200);
         const totalGemReward = baseGemReward + bonusGems;
