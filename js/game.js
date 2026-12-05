@@ -152,7 +152,7 @@ class Game {
         name: 'Mănăstire Mistică', 
         icon: '🏛️', 
         description: 'Călugării generează energie spirituală',
-        baseProduction: 0.3,
+        baseProduction: 0.35,
         baseCost: 15,
         costMultiplier: 1.30,
         resource: 'energy'
@@ -197,8 +197,8 @@ class Game {
         name: 'Sanctuar Mistic', 
         icon: '⛩️', 
         description: 'Loc sacru cu putere divină',
-        baseProduction: 0.5,
-        baseCost: 550,
+        baseProduction: 2.0,
+        baseCost: 400,
         costMultiplier: 1.35,
         resource: 'mana'
     },
@@ -206,8 +206,8 @@ class Game {
         name: 'Altar Arcanic', 
         icon: '🔮', 
         description: 'Ritualuri mistice generează putere',
-        baseProduction: 1.5,
-        baseCost: 2000,
+        baseProduction: 6.0,
+        baseCost: 1500,
         costMultiplier: 1.35,
         resource: 'mana'
     }
