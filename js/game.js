@@ -3,7 +3,7 @@
 // FIXED VERSION - COMPLETE & WORKING
 // ====================================
 
-const GAME_VERSION = '2.4.0';
+const GAME_VERSION = '2.4.1';
 
 class Game {
     constructor() {
@@ -5809,7 +5809,7 @@ confirmReset() {
                 <button class="cancel-btn" onclick="this.parentElement.parentElement.parentElement.remove()">
                     Cancel
                 </button>
-                <button class="confirm-btn danger-btn" onclick="this.closest('.confirm-modal').remove(); game.performReset();">
+                <button class="confirm-btn danger-btn" onclick="this.closest('.confirm-modal').remove(); (async function(){ try { localStorage.clear(); } catch(e){} try { if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } } catch(e){} try { if (window.sessionStorage) sessionStorage.clear(); } catch(e){} location.reload(); })();">
                     Reset Game
                 </button>
             </div>

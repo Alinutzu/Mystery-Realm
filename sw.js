@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mystic-realms-v6';
+const CACHE_NAME = 'mystic-realms-v7';
 const ASSETS = [
   '/',
   '/index.html',
