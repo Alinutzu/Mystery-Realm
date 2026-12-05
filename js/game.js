@@ -319,7 +319,7 @@ class Game {
                 rewards: {
                     gems: 100,
                     crystals: 5,
-                    energy: 5000,
+                    energy: 1000,
                     guaranteedGuardian: 'rare'
                 }
             },
@@ -1500,12 +1500,12 @@ completeTutorial() {
     console.log('Is first time:', isFirstTime, '| Completions:', completions);
     
     if (isFirstTime) {
-        this.state.gems += 500;
-        this.trackReward('gems', 500);
+        this.state.gems += 150;
+        this.trackReward('gems', 150);
         
         document.getElementById('tutorial-tooltip-title').textContent = '🎉 Felicitări!';
         document.getElementById('tutorial-tooltip-text').innerHTML = 
-            '<strong>Tutorial completat!</strong><br><br>✅ Ai primit <strong>+500 💎 Gemuri</strong>!<br><br>Acum poți explora jocul liber. Mult succes!';
+            '<strong>Tutorial completat!</strong><br><br>✅ Ai primit <strong>+150 💎 Gemuri</strong>!<br><br>Acum poți explora jocul liber. Mult succes!';
         document.getElementById('tutorial-tooltip-btn').textContent = 'Începe aventura! 🚀';
         
         this.hideSpotlight();
@@ -1516,7 +1516,7 @@ completeTutorial() {
         
         setTimeout(() => {
             this.closeTutorial();
-            this.showToast('🎉 +500 💎 Gemuri primite!', 'success');
+            this.showToast('🎉 +150 💎 Gemuri primite!', 'success');
             
             // Arată Daily Rewards după tutorial
             setTimeout(() => {
@@ -6308,14 +6308,14 @@ exitBossBattle() {
         const gemBonus = gemFinderLevel > 0 ? Math.pow(1.2, gemFinderLevel) : 1;
         
         let finalGems = Math.floor(totalGemReward * gemBonus);
-        let energyReward = Math.floor(this.state.score * 1);
+        let energyReward = Math.floor(this.state.score * 0.2);
         
         if (!finalGems || isNaN(finalGems) || finalGems < 1) {
             finalGems = baseGemReward;
         }
         
-        if (!energyReward || isNaN(energyReward) || energyReward < 1) {
-            energyReward = 100;
+        if (!energyReward || isNaN(energyReward) || energyReward < 25) {
+            energyReward = 25;
         }
         
         this.game.state.puzzleStats.totalCompleted++;
