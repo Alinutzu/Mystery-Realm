@@ -5141,7 +5141,17 @@ watchAd(rewardType) {
         return;
     }
     
-    // MOCKUP - Show fake ad
+    // Ads provider abstraction: set game.adsProvider = { showRewarded(rewardType, onReward, onFail) }
+    // to plug a real SDK (Google AdSense/AdMob web, Unity Ads, AppLovin, Playwire).
+    // Default: internal mock (showMockAd).
+    if (this.adsProvider && typeof this.adsProvider.showRewarded === 'function') {
+        this.adsProvider.showRewarded(rewardType,
+            () => this.completeAdWatch(rewardType),
+            (err) => this.showToast('Ad not available: ' + (err || 'try later'), 'warning')
+        );
+        return;
+    }
+    // Fallback: internal mock ad
     this.showMockAd(rewardType);
 }
 
