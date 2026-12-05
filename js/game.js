@@ -3,7 +3,7 @@
 // FIXED VERSION - COMPLETE & WORKING
 // ====================================
 
-const GAME_VERSION = '2.4.2';
+const GAME_VERSION = '2.4.3';
 
 class Game {
     constructor() {

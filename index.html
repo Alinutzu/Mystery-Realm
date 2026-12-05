@@ -2,7 +2,7 @@
 <html lang="ro">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Mystic Realms: Puzzle Keeper</title>
     <meta name="description" content="Idle puzzle game - build your mystical realm, collect guardians, and defeat bosses!">
     <meta name="theme-color" content="#6366f1">
@@ -214,7 +214,7 @@
 
         <!-- Footer -->
         <footer id="game-footer">
-            <span id="app-version" class="version-badge">v2.4.2</span>
+            <span id="app-version" class="version-badge">v2.4.3</span>
             <button onclick="game.saveGame()" class="footer-btn">💾 Salvează</button>
             <button onclick="game.showSettings()" class="footer-btn">⚙️ Setări</button>
             <button onclick="game.replayTutorial()" class="footer-btn">🎓 Tutorial</button>
@@ -296,7 +296,7 @@
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/sw.js?v=2.4.2')
+                navigator.serviceWorker.register('/sw.js?v=2.4.3')
                     .then(reg => {
                         console.log('SW registered:', reg.scope);
                         // Check for updates immediately and periodically

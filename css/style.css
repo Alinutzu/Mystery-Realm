@@ -40,6 +40,7 @@ body {
     background: var(--card-bg);
     box-shadow: var(--shadow);
     padding: 1rem;
+    padding-top: calc(1rem + env(safe-area-inset-top, 0px));
     border-bottom: 2px solid var(--border-color);
 }
 
@@ -591,6 +592,7 @@ body {
 #game-footer {
     background: var(--card-bg);
     padding: 1rem;
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
     border-top: 2px solid var(--border-color);
     display: flex;
     justify-content: center;
@@ -650,7 +652,18 @@ body {
         flex-wrap: wrap;
         gap: 0.5rem;
         padding: 0.6rem;
+        padding-bottom: calc(0.6rem + env(safe-area-inset-bottom, 0px));
         justify-content: center;
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 100;
+        max-width: 100%;
+    }
+
+    #game-main {
+        padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
     }
     
     .footer-btn {
