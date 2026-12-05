@@ -3,7 +3,7 @@
 // FIXED VERSION - COMPLETE & WORKING
 // ====================================
 
-const GAME_VERSION = '2.4.1';
+const GAME_VERSION = '2.4.2';
 
 class Game {
     constructor() {
@@ -4002,8 +4002,57 @@ if (saveData.state.lastWeeklyRefresh === undefined) saveData.state.lastWeeklyRef
                 await Promise.all(keys.map(k => caches.delete(k)));
             }
         } catch (e) { console.warn('cache clear failed', e); }
+        try {
+            if (navigator.serviceWorker) {
+                const regs = await navigator.serviceWorker.getRegistrations();
+                await Promise.all(regs.map(r => r.unregister()));
+            }
+        } catch (e) { console.warn('sw unregister failed', e); }
         try { if (window.sessionStorage) sessionStorage.clear(); } catch (e) {}
-        location.reload();
+        window.location.href = window.location.origin + window.location.pathname + '?_cb=' + Date.now();
+    }
+
+    async forceUpdateApp() {
+        if (!confirm('Actualizezi aplicația? Progresul jocului rămâne salvat, se golește doar cache-ul.')) return;
+        try {
+            if (navigator.serviceWorker) {
+                const regs = await navigator.serviceWorker.getRegistrations();
+                await Promise.all(regs.map(r => r.unregister()));
+            }
+        } catch (e) { console.warn('sw unregister failed', e); }
+        try {
+            if (window.caches && typeof caches !== 'undefined') {
+                const keys = await caches.keys();
+                await Promise.all(keys.map(k => caches.delete(k)));
+            }
+        } catch (e) { console.warn('cache clear failed', e); }
+        try { if (window.sessionStorage) sessionStorage.clear(); } catch (e) {}
+        this.showToast('🔄 Actualizare... se reîncarcă', 'info');
+        window.location.href = window.location.origin + window.location.pathname + '?_cb=' + Date.now();
+    }
+
+    async checkForAppUpdate() {
+        try {
+            if (!navigator.serviceWorker) {
+                this.showToast('⚠️ Service Worker indisponibil', 'warning');
+                return;
+            }
+            const reg = await navigator.serviceWorker.getRegistration();
+            if (!reg) {
+                this.showToast('⚠️ Nu există înregistrare SW', 'warning');
+                return;
+            }
+            await reg.update();
+            if (reg.waiting) {
+                reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+                this.showToast('✅ Actualizare găsită, se aplică...', 'success');
+            } else {
+                this.showToast('✅ Ești pe ultima versiune (' + GAME_VERSION + ')', 'success');
+            }
+        } catch (e) {
+            console.warn('update check failed', e);
+            this.showToast('❌ Verificarea a eșuat', 'error');
+        }
     }
     
     updateUI() {
@@ -4473,6 +4522,18 @@ showSettingsModal() {
                         
                         <button class="setting-btn danger-btn" onclick="game.confirmReset()">
                             🔄 Reset Game
+                        </button>
+                    </div>
+                    
+                    <!-- App / Cache -->
+                    <div class="setting-section">
+                        <h3>📱 Aplicație & Cache</h3>
+                        <p class="setting-hint">Versiune curentă: <strong>${GAME_VERSION}</strong></p>
+                        <button class="setting-btn" onclick="game.forceUpdateApp()">
+                            🔄 Actualizează App / Golește Cache
+                        </button>
+                        <button class="setting-btn" onclick="game.checkForAppUpdate()">
+                            🔍 Verifică Actualizări
                         </button>
                     </div>
                     
